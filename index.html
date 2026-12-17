@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Happy New Year 2027 — Shader & Motion</title>
+  <title>2027 — Beyond Celebration</title>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 
   <style>
@@ -19,12 +20,13 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #05060c;
+      background: #020308;
       color: #fff;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       touch-action: manipulation;
     }
-    #shaderCanvas {
+
+    #canvas3d {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -32,423 +34,550 @@
       z-index: 0;
     }
 
-    .ui {
+    /* แสงฟุ้งด้านหลังข้อความให้ลอยเด่นเหนือฉาก 3D */
+    .ambient-halo {
+      position: fixed;
+      left: 50%;
+      top: 46%;
+      width: min(82vw, 380px);
+      height: min(82vw, 380px);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--halo, rgba(56, 189, 248, 0.24)) 0%, rgba(0, 0, 0, 0) 70%);
+      filter: blur(28px);
+      pointer-events: none;
+      z-index: 1;
+      transition: background 0.8s ease;
+    }
+
+    .hud {
       position: relative;
       z-index: 2;
-      min-height: 100dvh;
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: max(22px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)) 20px;
+      pointer-events: none;
+    }
+
+    .top-bar {
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) 18px;
-      perspective: 1100px;
-    }
-
-    .card {
-      position: relative;
-      width: 100%;
-      max-width: 392px;
-      padding: 28px 22px 24px;
-      border-radius: 30px;
-      text-align: center;
-      background: rgba(10, 13, 26, 0.46);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
-      transform-style: preserve-3d;
-      will-change: transform;
-    }
-
-    .top-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+      gap: 8px;
       font-size: 0.72rem;
       font-weight: 800;
-      letter-spacing: 1.4px;
+      letter-spacing: 2px;
       text-transform: uppercase;
-      padding: 6px 14px;
+      color: var(--accent, #38bdf8);
+      padding: 7px 14px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      color: var(--c1, #fde047);
+      background: rgba(255, 255, 255, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.14);
-      transform: translateZ(20px);
+      backdrop-filter: blur(10px);
     }
 
-    /* SVG สัญลักษณ์วาดเส้นเรืองแสง */
-    .svg-emblem {
-      width: 84px;
-      height: 84px;
-      margin: 12px auto 6px;
-      display: block;
-      transform: translateZ(32px);
-      filter: drop-shadow(0 0 14px var(--c1, #fde047));
-    }
-    .svg-stroke {
-      fill: none;
-      stroke: var(--c1, #fde047);
-      stroke-width: 2.6;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      stroke-dasharray: 260;
-      stroke-dashoffset: 260;
-    }
-    .svg-stroke-alt {
-      fill: none;
-      stroke: var(--c2, #f472b6);
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-dasharray: 260;
-      stroke-dashoffset: 260;
+    .center-stage {
+      text-align: center;
+      max-width: 390px;
+      width: 100%;
+      margin: auto 0;
     }
 
-    h1 {
-      font-size: clamp(1.75rem, 7.2vw, 2.35rem);
-      font-weight: 900;
-      line-height: 1.15;
-      background: linear-gradient(90deg, var(--c1, #fde047), var(--c2, #f472b6), var(--c3, #38bdf8), var(--c1, #fde047));
-      background-size: 220% auto;
+    .year-tag {
+      font-size: clamp(0.85rem, 3.6vw, 1rem);
+      font-weight: 800;
+      letter-spacing: 6px;
+      color: rgba(255, 255, 255, 0.72);
+      margin-bottom: 6px;
+    }
+
+    h1.hero-title {
+      font-size: clamp(2.1rem, 9.2vw, 3.1rem);
+      font-weight: 950;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      text-transform: uppercase;
+      background: var(--grad, linear-gradient(120deg, #ffffff 0%, #38bdf8 42%, #f472b6 78%, #fde047 100%));
+      background-size: 240% auto;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: flowGrad 4s linear infinite;
-      transform: translateZ(28px);
+      filter: drop-shadow(0 8px 28px var(--shadow-c, rgba(56, 189, 248, 0.4)));
+      animation: gradientShift 4.5s linear infinite;
     }
 
-    .wish-wrap {
-      margin-top: 14px;
-      min-height: 5.2em;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transform: translateZ(18px);
+    .divider {
+      width: 68px;
+      height: 2px;
+      margin: 16px auto;
+      border-radius: 99px;
+      background: linear-gradient(90deg, transparent, var(--accent, #38bdf8), transparent);
     }
 
-    .wish {
-      font-size: 1rem;
-      line-height: 1.65;
-      color: #f8fafc;
+    .wish-text {
+      font-size: clamp(1rem, 4.3vw, 1.15rem);
+      line-height: 1.7;
+      font-weight: 500;
+      color: rgba(248, 250, 252, 0.95);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+      min-height: 4.8em;
     }
 
-    .controls {
-      margin-top: 18px;
+    .bottom-controls {
+      pointer-events: auto;
       display: flex;
       gap: 10px;
+      align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      transform: translateZ(24px);
     }
 
-    button {
-      min-height: 44px;
+    .btn-luxe {
+      min-height: 46px;
+      padding: 11px 22px;
       border-radius: 999px;
-      padding: 10px 18px;
-      font-size: 0.88rem;
+      border: 1px solid var(--accent, #38bdf8);
+      background: rgba(8, 12, 24, 0.65);
+      color: #fff;
+      font-size: 0.92rem;
       font-weight: 700;
+      letter-spacing: 0.3px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 0 24px var(--shadow-c, rgba(56, 189, 248, 0.28));
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.2s ease;
+    }
+    .btn-luxe:active {
+      transform: scale(0.94);
+    }
+
+    .btn-sub {
+      min-height: 46px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-size: 0.86rem;
+      font-weight: 600;
+      backdrop-filter: blur(12px);
       cursor: pointer;
       transition: transform 0.14s ease;
     }
-    button:active { transform: scale(0.94); }
-
-    .btn-roll {
-      border: 1px solid var(--c1, #fde047);
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
-    }
-    .btn-sound {
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.07);
-      color: #e2e8f0;
+    .btn-sub:active {
+      transform: scale(0.94);
     }
 
-    @keyframes flowGrad {
-      to { background-position: 220% center; }
+    .tap-tip {
+      width: 100%;
+      text-align: center;
+      font-size: 0.76rem;
+      color: rgba(226, 232, 240, 0.58);
+      margin-top: 4px;
+    }
+
+    @keyframes gradientShift {
+      to { background-position: 240% center; }
     }
   </style>
 </head>
 <body>
-  <canvas id="shaderCanvas"></canvas>
+  <canvas id="canvas3d"></canvas>
+  <div class="ambient-halo" id="halo"></div>
 
-  <div class="ui">
-    <main class="card" id="card">
-      <div class="top-badge" id="badge">✦ SHADER MODE</div>
+  <div class="hud">
+    <div class="top-bar" id="topBar">✦ BEYOND 2027</div>
 
-      <svg class="svg-emblem" id="emblem" viewBox="0 0 100 100">
-        <!-- เส้นวาดแบบสุ่มตามโหมด -->
-        <path id="pathMain" class="svg-stroke" d="" />
-        <path id="pathSub" class="svg-stroke-alt" d="" />
-      </svg>
+    <div class="center-stage">
+      <div class="year-tag">NEW ERA • 2027</div>
+      <h1 class="hero-title" id="heroTitle">HAPPY NEW YEAR</h1>
+      <div class="divider" id="divider"></div>
+      <p class="wish-text" id="wishText"></p>
+    </div>
 
-      <h1>Happy New Year 2027</h1>
-
-      <div class="wish-wrap">
-        <p class="wish" id="wish"></p>
-      </div>
-
-      <div class="controls">
-        <button class="btn-roll" id="rollBtn">สุ่มโหมดใหม่ 🎲</button>
-        <button class="btn-sound" id="soundBtn">🔊 เสียง: เปิด</button>
-      </div>
-    </main>
+    <div class="bottom-controls">
+      <button class="btn-luxe" id="nextBtn">เปลี่ยนมิติใหม่ ✦</button>
+      <button class="btn-sub" id="soundBtn">🔊 เสียง</button>
+      <div class="tap-tip">แตะที่ว่างบนหน้าจอเพื่อปล่อยคลื่นแสง 3D</div>
+    </div>
   </div>
 
   <script>
-    const card = document.getElementById('card');
-    const badge = document.getElementById('badge');
-    const pathMain = document.getElementById('pathMain');
-    const pathSub = document.getElementById('pathSub');
-    const wishEl = document.getElementById('wish');
-    const rollBtn = document.getElementById('rollBtn');
+    const topBar = document.getElementById('topBar');
+    const heroTitle = document.getElementById('heroTitle');
+    const wishText = document.getElementById('wishText');
+    const halo = document.getElementById('halo');
+    const nextBtn = document.getElementById('nextBtn');
     const soundBtn = document.getElementById('soundBtn');
 
-    // ========== 1. ชุดโหมด Shader + SVG Vector + สี ==========
-    const MODES = [
+    // ========== 1. ชุดมิติ 3D ล้ำ ๆ แบบสุ่ม ==========
+    const DIMENSIONS = [
       {
-        name: 'SOLAR PLASMA',
-        c1: '#fde047', c2: '#fb7185', c3: '#f97316',
-        uA: [1.0, 0.78, 0.2], uB: [0.95, 0.28, 0.48], uC: [0.12, 0.05, 0.2],
-        dMain: 'M50 12 L61 36 L87 39 L67 56 L73 82 L50 68 L27 82 L33 56 L13 39 L39 36 Z',
-        dSub: 'M50 22 A28 28 0 1 1 49.9 22',
-        chords: [[523.25, 659.25, 783.99], [587.33, 739.99, 880], [659.25, 783.99, 987.77]]
+        tag: 'CELESTIAL RING CORE',
+        accent: '#38bdf8',
+        halo: 'rgba(56, 189, 248, 0.28)',
+        shadow: 'rgba(56, 189, 248, 0.45)',
+        grad: 'linear-gradient(120deg, #ffffff 0%, #38bdf8 40%, #a78bfa 75%, #fde047 100%)',
+        primary: 0x38bdf8,
+        secondary: 0xa78bfa,
+        spark: 0xfde047,
+        bg: 0x030612,
+        type: 'gyro-core',
+        notes: [523.25, 659.25, 783.99, 1046.5, 1318.5]
       },
       {
-        name: 'CYBER AURORA',
-        c1: '#38bdf8', c2: '#a78bfa', c3: '#34d399',
-        uA: [0.22, 0.74, 0.97], uB: [0.65, 0.55, 0.98], uC: [0.04, 0.08, 0.18],
-        dMain: 'M20 50 C30 22, 70 22, 80 50 C70 78, 30 78, 20 50 Z',
-        dSub: 'M28 50 L50 28 L72 50 L50 72 Z',
-        chords: [[440, 554.37, 659.25], [493.88, 659.25, 739.99], [587.33, 739.99, 880]]
+        tag: 'ROYAL SUPERNOVA',
+        accent: '#fbbf24',
+        halo: 'rgba(251, 191, 36, 0.28)',
+        shadow: 'rgba(251, 191, 36, 0.48)',
+        grad: 'linear-gradient(120deg, #fffbeb 0%, #fbbf24 38%, #fb7185 75%, #f59e0b 100%)',
+        primary: 0xfbbf24,
+        secondary: 0xfb7185,
+        spark: 0xffffff,
+        bg: 0x09050a,
+        type: 'supernova',
+        notes: [440, 554.37, 659.25, 880, 1108.73]
       },
       {
-        name: 'VELVET CRIMSON',
-        c1: '#fda4af', c2: '#fde047', c3: '#c084fc',
-        uA: [0.98, 0.35, 0.52], uB: [0.75, 0.45, 0.95], uC: [0.14, 0.04, 0.12],
-        dMain: 'M50 16 C64 16, 78 28, 78 44 C78 66, 50 84, 50 84 C50 84, 22 66, 22 44 C22 28, 36 16, 50 16 Z',
-        dSub: 'M34 44 A16 16 0 0 1 66 44',
-        chords: [[523.25, 659.25, 783.99], [698.46, 880, 1046.5], [587.33, 739.99, 880]]
+        tag: 'AURORA QUANTUM WAVE',
+        accent: '#34d399',
+        halo: 'rgba(52, 211, 153, 0.28)',
+        shadow: 'rgba(52, 211, 153, 0.45)',
+        grad: 'linear-gradient(120deg, #ecfdf5 0%, #34d399 40%, #22d3ee 75%, #c084fc 100%)',
+        primary: 0x34d399,
+        secondary: 0x22d3ee,
+        spark: 0xc084fc,
+        bg: 0x020c10,
+        type: 'quantum-wave',
+        notes: [493.88, 659.25, 739.99, 987.77, 1244.51]
       },
       {
-        name: 'EMERALD FLUX',
-        c1: '#6ee7b7', c2: '#fde047', c3: '#22d3ee',
-        uA: [0.2, 0.85, 0.65], uB: [0.13, 0.82, 0.93], uC: [0.03, 0.1, 0.12],
-        dMain: 'M50 14 L82 50 L50 86 L18 50 Z',
-        dSub: 'M35 35 L65 65 M65 35 L35 65',
-        chords: [[493.88, 659.25, 739.99], [523.25, 659.25, 783.99], [659.25, 783.99, 987.77]]
+        tag: 'HYPER NOVA SPIRAL',
+        accent: '#f472b6',
+        halo: 'rgba(244, 114, 182, 0.28)',
+        shadow: 'rgba(244, 114, 182, 0.48)',
+        grad: 'linear-gradient(120deg, #fdf2f8 0%, #f472b6 38%, #c084fc 72%, #38bdf8 100%)',
+        primary: 0xf472b6,
+        secondary: 0xc084fc,
+        spark: 0x38bdf8,
+        bg: 0x080310,
+        type: 'nova-spiral',
+        notes: [587.33, 739.99, 880, 1174.66, 1479.98]
       }
     ];
 
     const WISHES = [
-      'ขอให้ปี 2027 เป็นปีที่ใจฟูทุกวัน เรื่องดี ๆ ไหลมาเทมาแบบไม่ทันตั้งตัวครับ',
-      'ปีใหม่นี้ขอให้สุขภาพแข็งแรง การงานราบรื่น และได้ยิ้มกว้าง ๆ กับเรื่องที่ชอบบ่อยขึ้นนะ',
-      'ขอให้ทุกความตั้งใจในปีนี้ค่อย ๆ เป็นรูปเป็นร่าง และได้พักผ่อนอย่างเต็มที่ในวันที่เหนื่อยครับ',
-      'ปีใหม่นี้ขอให้บัญชีไม่สะดุด งานไม่ติดขัด และนอนหลับสบายแบบไม่ต้องคิดมากนะ',
-      'ขอให้ปี 2027 เป็นปีที่ทำอะไรก็ง่ายขึ้น ปัญหาน้อยลง และมีเรื่องให้ฉลองบ่อยขึ้นครับ',
-      'ส่งพลังบวกต้อนรับปี 2027 ขอให้โชคดีมาเคาะประตูบ้านแบบไม่ทันตั้งตัวเลยครับ 🎉',
-      'ขอให้ปีนี้กล้าลองสิ่งใหม่ ๆ สำเร็จตามเป้า และมีความสุขกับปัจจุบันได้ง่ายขึ้นนะ',
-      'เปิดศักราช 2027 ขอให้เรื่องยากกลายเป็นเรื่องง่าย เรื่องดี ๆ ทวีคูณขึ้นเรื่อย ๆ เลยครับ ✨'
+      'ขอให้ปี 2027 เปิดประตูสู่เรื่องดี ๆ ที่ทำให้คุณยิ้มได้กว้างกว่าทุกปีที่ผ่านมา',
+      'ปีใหม่นี้ขอให้ทุกก้าวที่เดินมั่นคง ใจเบาสบาย และเจอแต่จังหวะชีวิตที่ดีครับ',
+      'ขอให้สิ่งที่ตั้งใจรอคอย ค่อย ๆ ก่อตัวเป็นความสำเร็จที่งดงามในปี 2027 นะ',
+      'ส่งประกายแสงแห่งปีใหม่ ขอให้พลังบวกอยู่กับคุณในทุกวันที่ต้องออกเดินทาง',
+      'ขอให้ปีนี้เต็มไปด้วยมิตรภาพที่จริงใจ โอกาสใหม่ ๆ และความสุขแบบไม่ต้องฝืน',
+      'เปิดศักราช 2027 ขอให้เรื่องที่เคยยากคลี่คลาย และเรื่องดี ๆ เข้ามาแบบไม่ทันตั้งตัวครับ ✨',
+      'ขอให้ปีใหม่นี้มีแต่ความสดใส สุขภาพแข็งแรง และได้ใช้เวลาอย่างคุ้มค่าในแบบของคุณ',
+      'ขอให้ทุกคืนวันของปี 2027 มีความหมาย อบอุ่นหัวใจ และเต็มไปด้วยแรงบันดาลใจใหม่ ๆ 🎉'
     ];
 
-    // ========== 2. WebGL Fragment Shader (แสงคลื่นไหลตามนิ้ว/เวลา) ==========
-    const glCanvas = document.getElementById('shaderCanvas');
-    const gl = glCanvas.getContext('webgl');
-    let pointerNorm = [0.5, 0.5];
-    let colA = MODES[0].uA, colB = MODES[0].uB, colC = MODES[0].uC;
+    // ========== 2. Three.js 3D Engine (วงแหวนไจโร + อนุภาค + คลื่นระเบิด 3D) ==========
+    const canvas = document.getElementById('canvas3d');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
 
-    const vsSource = `
-      attribute vec2 aPos;
-      void main() {
-        gl_Position = vec4(aPos, 0.0, 1.0);
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0, 6.2);
+
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const ringGroup = new THREE.Group();
+    worldGroup.add(ringGroup);
+
+    let ringA, ringB, ringC, starField, bursts = [];
+    let currentDim = DIMENSIONS[0];
+    let targetTilt = { x: 0, y: 0 };
+
+    function buildStructure(cfg) {
+      while (ringGroup.children.length) {
+        const c = ringGroup.children[0];
+        c.geometry.dispose();
+        c.material.dispose();
+        ringGroup.remove(c);
       }
-    `;
-
-    const fsSource = `
-      precision mediump float;
-      uniform vec2 uRes;
-      uniform float uTime;
-      uniform vec2 uPointer;
-      uniform vec3 uColA;
-      uniform vec3 uColB;
-      uniform vec3 uColC;
-
-      void main() {
-        vec2 uv = gl_FragCoord.xy / uRes.xy;
-        vec2 p = (gl_FragCoord.xy - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
-        vec2 m = (uPointer - 0.5) * 1.4;
-
-        float t = uTime * 0.45;
-        float wave1 = sin(p.x * 3.2 + t + m.x * 2.0) * cos(p.y * 2.8 - t * 0.8 + m.y * 2.0);
-        float dist = length(p - m * 0.35);
-        float glow = exp(-dist * 2.1);
-
-        float mixFactor = clamp(0.5 + 0.5 * wave1, 0.0, 1.0);
-        vec3 baseCol = mix(uColC, mix(uColA, uColB, mixFactor), 0.55);
-        vec3 finalCol = baseCol + uColA * glow * 0.35;
-
-        gl_FragColor = vec4(finalCol, 1.0);
+      if (starField) {
+        worldGroup.remove(starField);
+        starField.geometry.dispose();
+        starField.material.dispose();
       }
-    `;
 
-    function compileShader(type, src) {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      return sh;
+      scene.background = new THREE.Color(cfg.bg);
+
+      // วงแหวนเรืองแสงซ้อนกัน 3 ชั้น
+      const geoA = new THREE.TorusGeometry(2.25, 0.018, 16, 140);
+      const matA = new THREE.MeshBasicMaterial({ color: cfg.primary, transparent: true, opacity: 0.75 });
+      ringA = new THREE.Mesh(geoA, matA);
+
+      const geoB = new THREE.TorusGeometry(1.85, 0.014, 16, 120);
+      const matB = new THREE.MeshBasicMaterial({ color: cfg.secondary, transparent: true, opacity: 0.65 });
+      ringB = new THREE.Mesh(geoB, matB);
+      ringB.rotation.x = Math.PI / 3;
+
+      const geoC = new THREE.TorusGeometry(2.65, 0.01, 12, 160);
+      const matC = new THREE.MeshBasicMaterial({ color: cfg.spark, transparent: true, opacity: 0.42 });
+      ringC = new THREE.Mesh(geoC, matC);
+      ringC.rotation.y = Math.PI / 4;
+
+      ringGroup.add(ringA, ringB, ringC);
+
+      // กลุ่มดาวและละอองแสง 3D
+      const count = 1100;
+      const pos = new Float32Array(count * 3);
+      const col = new Float32Array(count * 3);
+      const c1 = new THREE.Color(cfg.primary);
+      const c2 = new THREE.Color(cfg.secondary);
+      const c3 = new THREE.Color(cfg.spark);
+
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        const radius = 1.4 + Math.random() * 4.8;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+
+        pos[i3] = radius * Math.sin(phi) * Math.cos(theta);
+        pos[i3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+        pos[i3 + 2] = radius * Math.cos(phi);
+
+        const picked = i % 3 === 0 ? c1 : (i % 3 === 1 ? c2 : c3);
+        col[i3] = picked.r;
+        col[i3 + 1] = picked.g;
+        col[i3 + 2] = picked.b;
+      }
+
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+      const pMat = new THREE.PointsMaterial({
+        size: 0.055,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.88,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      starField = new THREE.Points(pGeo, pMat);
+      worldGroup.add(starField);
+
+      // แอนิเมชันเปิดม่าน 3D ด้วย GSAP
+      ringGroup.scale.set(0.15, 0.15, 0.15);
+      gsap.to(ringGroup.scale, { x: 1, y: 1, z: 1, duration: 1.25, ease: 'expo.out' });
     }
 
-    const prog = gl.createProgram();
-    gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSource));
-    gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSource));
-    gl.linkProgram(prog);
-    gl.useProgram(prog);
+    // ปล่อยคลื่นระเบิด 3D เวลากดปุ่มหรือแตะหน้าจอ
+    function spawn3DBurst(screenX, screenY) {
+      const ndcX = ((screenX ?? window.innerWidth * 0.5) / window.innerWidth) * 2 - 1;
+      const ndcY = -(((screenY ?? window.innerHeight * 0.45) / window.innerHeight) * 2 - 1);
 
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+      const vec = new THREE.Vector3(ndcX, ndcY, 0.5).unproject(camera);
+      const dir = vec.sub(camera.position).normalize();
+      const origin = camera.position.clone().add(dir.multiplyScalar(4.2));
 
-    const aPos = gl.getAttribLocation(prog, 'aPos');
-    gl.enableVertexAttribArray(aPos);
-    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+      const count = 46;
+      const pos = new Float32Array(count * 3);
+      const vel = [];
 
-    const uRes = gl.getUniformLocation(prog, 'uRes');
-    const uTime = gl.getUniformLocation(prog, 'uTime');
-    const uPointer = gl.getUniformLocation(prog, 'uPointer');
-    const uColA = gl.getUniformLocation(prog, 'uColA');
-    const uColB = gl.getUniformLocation(prog, 'uColB');
-    const uColC = gl.getUniformLocation(prog, 'uColC');
+      for (let i = 0; i < count; i++) {
+        pos[i * 3] = origin.x;
+        pos[i * 3 + 1] = origin.y;
+        pos[i * 3 + 2] = origin.z;
 
-    function resizeGL() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      glCanvas.width = Math.floor(window.innerWidth * dpr);
-      glCanvas.height = Math.floor(window.innerHeight * dpr);
-      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+        const u = Math.random();
+        const v = Math.random();
+        const theta = u * 2.0 * Math.PI;
+        const phi = Math.acos(2.0 * v - 1.0);
+        const speed = 0.045 + Math.random() * 0.075;
+
+        vel.push({
+          x: speed * Math.sin(phi) * Math.cos(theta),
+          y: speed * Math.sin(phi) * Math.sin(theta),
+          z: speed * Math.cos(phi)
+        });
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        size: 0.085,
+        color: currentDim.spark,
+        transparent: true,
+        opacity: 1,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const pts = new THREE.Points(geo, mat);
+      scene.add(pts);
+      bursts.push({ pts, vel, life: 1 });
     }
-    window.addEventListener('resize', resizeGL);
-    resizeGL();
 
-    // ========== 3. Web Audio คอร์ดนุ่ม ๆ แบบสุ่ม ==========
+    // ========== 3. เสียง Chime แบบนุ่ม ๆ ==========
     let soundOn = true;
     let audioCtx = null;
 
-    function playChordSet(chords) {
-      if (!soundOn || !chords) return;
+    function playDimensionSound(notes) {
+      if (!soundOn || !notes) return;
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!audioCtx) audioCtx = new AudioCtx();
         if (audioCtx.state === 'suspended') audioCtx.resume();
 
-        const chord = chords[Math.floor(Math.random() * chords.length)];
-        chord.forEach((freq, idx) => {
+        notes.forEach((freq, i) => {
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
-          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
-          const start = audioCtx.currentTime + idx * 0.08;
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.001, start);
-          gain.gain.exponentialRampToValueAtTime(0.07, start + 0.04);
-          gain.gain.exponentialRampToValueAtTime(0.0008, start + 1.1);
+          osc.type = 'sine';
+          const t = audioCtx.currentTime + i * 0.09;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.08, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.95);
           osc.connect(gain);
           gain.connect(audioCtx.destination);
-          osc.start(start);
-          osc.stop(start + 1.15);
+          osc.start(t);
+          osc.stop(t + 1.0);
         });
       } catch (e) {}
     }
 
-    // ========== 4. ระบบสุ่มไม่ซ้ำ + วาด SVG + GSAP ==========
-    function shuffler(list) {
-      let bag = [];
-      let prev = null;
+    // ========== 4. สุ่มไม่ซ้ำ + GSAP Reveal ==========
+    function makeDeck(arr) {
+      let pool = [];
+      let last = null;
       return () => {
-        if (!bag.length) {
-          bag = [...list];
-          for (let i = bag.length - 1; i > 0; i--) {
+        if (!pool.length) {
+          pool = [...arr];
+          for (let i = pool.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
-            [bag[i], bag[j]] = [bag[j], bag[i]];
+            [pool[i], pool[j]] = [pool[j], pool[i]];
           }
-          if (bag.length > 1 && bag[bag.length - 1] === prev) {
-            [bag[bag.length - 1], bag[0]] = [bag[0], bag[bag.length - 1]];
+          if (pool.length > 1 && pool[pool.length - 1] === last) {
+            [pool[pool.length - 1], pool[0]] = [pool[0], pool[pool.length - 1]];
           }
         }
-        prev = bag.pop();
-        return prev;
+        last = pool.pop();
+        return last;
       };
     }
 
-    const pickMode = shuffler(MODES);
-    const pickWish = shuffler(WISHES);
+    const pickDim = makeDeck(DIMENSIONS);
+    const pickWish = makeDeck(WISHES);
 
-    function drawSvgStroke() {
-      gsap.killTweensOf([pathMain, pathSub]);
-      gsap.set([pathMain, pathSub], { strokeDashoffset: 260, opacity: 1 });
-      gsap.to(pathMain, { strokeDashoffset: 0, duration: 1.15, ease: 'power2.out' });
-      gsap.to(pathSub, { strokeDashoffset: 0, duration: 1.35, delay: 0.15, ease: 'power2.out' });
-    }
+    function triggerDimension(withSound = false) {
+      currentDim = pickDim();
+      const nextWishText = pickWish();
 
-    function applyRandom(withSound = false) {
-      const m = pickMode();
-      const wText = pickWish();
+      document.documentElement.style.setProperty('--accent', currentDim.accent);
+      document.documentElement.style.setProperty('--halo', currentDim.halo);
+      document.documentElement.style.setProperty('--shadow-c', currentDim.shadow);
+      document.documentElement.style.setProperty('--grad', currentDim.grad);
 
-      card.style.setProperty('--c1', m.c1);
-      card.style.setProperty('--c2', m.c2);
-      card.style.setProperty('--c3', m.c3);
+      topBar.textContent = `✦ ${currentDim.tag}`;
+      wishText.textContent = nextWishText;
 
-      badge.textContent = `✦ ${m.name}`;
-      pathMain.setAttribute('d', m.dMain);
-      pathSub.setAttribute('d', m.dSub);
+      buildStructure(currentDim);
+      spawn3DBurst();
 
-      gsap.to(colA, { 0: m.uA[0], 1: m.uA[1], 2: m.uA[2], duration: 0.8 });
-      gsap.to(colB, { 0: m.uB[0], 1: m.uB[1], 2: m.uB[2], duration: 0.8 });
-      gsap.to(colC, { 0: m.uC[0], 1: m.uC[1], 2: m.uC[2], duration: 0.8 });
-
-      wishEl.textContent = wText;
-      gsap.fromTo(card,
-        { opacity: 0, scale: 0.9, y: 24 },
-        { opacity: 1, scale: 1, y: 0, duration: 0.65, ease: 'back.out(1.3)' }
+      gsap.fromTo(heroTitle,
+        { opacity: 0, y: 26, scale: 0.92, letterSpacing: '4px' },
+        { opacity: 1, y: 0, scale: 1, letterSpacing: '-1px', duration: 0.95, ease: 'power4.out' }
       );
-      gsap.fromTo(wishEl,
-        { opacity: 0, y: 12 },
-        { opacity: 1, y: 0, duration: 0.55, delay: 0.15, ease: 'power2.out' }
+      gsap.fromTo(wishText,
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.85, delay: 0.18, ease: 'power3.out' }
+      );
+      gsap.fromTo(topBar,
+        { opacity: 0, y: -12 },
+        { opacity: 1, y: 0, duration: 0.65, ease: 'power2.out' }
       );
 
-      drawSvgStroke();
-      if (withSound) playChordSet(m.chords);
+      if (withSound) playDimensionSound(currentDim.notes);
     }
 
-    // เอียงการ์ดตามนิ้วที่ลากหรือการเอียงมือถือ
+    // ขยับมุมกล้องตามนิ้วที่ปัดหรือเอียงมือถือ
     window.addEventListener('pointermove', (e) => {
-      pointerNorm = [e.clientX / window.innerWidth, 1 - (e.clientY / window.innerHeight)];
-      const rx = ((e.clientY / window.innerHeight) - 0.5) * -10;
-      const ry = ((e.clientX / window.innerWidth) - 0.5) * 10;
-      gsap.to(card, { rotationX: rx, rotationY: ry, duration: 0.4, ease: 'power2.out' });
+      targetTilt.y = ((e.clientX / window.innerWidth) - 0.5) * 0.55;
+      targetTilt.x = ((e.clientY / window.innerHeight) - 0.5) * 0.45;
+    });
+
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      spawn3DBurst(e.clientX, e.clientY);
     });
 
     window.addEventListener('deviceorientation', (e) => {
       if (e.beta == null || e.gamma == null) return;
-      const rx = Math.max(-10, Math.min(10, (e.beta - 45) * 0.25));
-      const ry = Math.max(-10, Math.min(10, e.gamma * 0.3));
-      gsap.to(card, { rotationX: rx, rotationY: ry, duration: 0.45, ease: 'power2.out' });
+      targetTilt.x = Math.max(-0.45, Math.min(0.45, ((e.beta - 45) * 0.012)));
+      targetTilt.y = Math.max(-0.55, Math.min(0.55, (e.gamma * 0.015)));
     });
 
-    rollBtn.addEventListener('click', () => applyRandom(true));
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    nextBtn.addEventListener('click', () => triggerDimension(true));
     soundBtn.addEventListener('click', () => {
       soundOn = !soundOn;
-      soundBtn.textContent = soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
+      soundBtn.textContent = soundOn ? '🔊 เสียง' : '🔇 ปิดเสียง';
+      if (soundOn) playDimensionSound(currentDim.notes);
     });
 
-    const startTime = performance.now();
-    function render(now) {
-      requestAnimationFrame(render);
-      gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
-      gl.uniform1f(uTime, (now - startTime) * 0.001);
-      gl.uniform2f(uPointer, pointerNorm[0], pointerNorm[1]);
-      gl.uniform3fv(uColA, colA);
-      gl.uniform3fv(uColB, colB);
-      gl.uniform3fv(uColC, colC);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    function loop() {
+      requestAnimationFrame(loop);
+
+      if (ringA && ringB && ringC) {
+        ringA.rotation.z += 0.005;
+        ringA.rotation.x += 0.002;
+        ringB.rotation.y -= 0.007;
+        ringC.rotation.x -= 0.004;
+      }
+      if (starField) {
+        starField.rotation.y += 0.0014;
+      }
+
+      worldGroup.rotation.y += (targetTilt.y - worldGroup.rotation.y) * 0.06;
+      worldGroup.rotation.x += (targetTilt.x - worldGroup.rotation.x) * 0.06;
+
+      for (let i = bursts.length - 1; i >= 0; i--) {
+        const b = bursts[i];
+        b.life -= 0.018;
+        if (b.life <= 0) {
+          scene.remove(b.pts);
+          b.pts.geometry.dispose();
+          b.pts.material.dispose();
+          bursts.splice(i, 1);
+          continue;
+        }
+        const attr = b.pts.geometry.attributes.position;
+        for (let j = 0; j < b.vel.length; j++) {
+          attr.array[j * 3] += b.vel[j].x;
+          attr.array[j * 3 + 1] += b.vel[j].y;
+          attr.array[j * 3 + 2] += b.vel[j].z;
+          b.vel[j].y -= 0.0008;
+        }
+        attr.needsUpdate = true;
+        b.pts.material.opacity = b.life;
+      }
+
+      renderer.render(scene, camera);
     }
 
-    applyRandom(false);
-    requestAnimationFrame(render);
+    triggerDimension(false);
+    loop();
   </script>
 </body>
 </html>
