@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Happy New Year 2027</title>
+  <title>Happy New Year 2027 — 3D Interactive</title>
+
+  <!-- โหลดไลบรารี JS ตัวท็อปผ่าน CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
   <style>
     * {
       box-sizing: border-box;
@@ -16,97 +22,102 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      touch-action: manipulation;
-    }
-    body {
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg, radial-gradient(circle at 50% 15%, #241b44, #070914 78%));
+      background: #03040b;
       color: #fff;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) 18px;
-      transition: background 0.65s ease;
+      touch-action: manipulation;
     }
-    canvas {
+    #webgl {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      pointer-events: none;
       z-index: 0;
     }
 
-    .card {
+    .ui-layer {
       position: relative;
-      z-index: 1;
-      width: 100%;
-      max-width: 392px;
-      max-height: calc(100dvh - 36px);
-      overflow-y: auto;
-      text-align: center;
-      padding: 28px 20px 24px;
-      border-radius: 28px;
-      background: rgba(13, 18, 34, 0.56);
-      border: 1px solid var(--border, rgba(253, 224, 71, 0.45));
-      backdrop-filter: blur(14px);
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.6), 0 0 36px var(--glow, rgba(250, 204, 21, 0.2));
+      z-index: 2;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) 18px;
+      perspective: 1000px;
     }
 
-    /* แอนิเมชันการเข้าของการ์ดแบบสุ่ม */
-    .enter-pop   { animation: enterPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .enter-slide { animation: enterSlide 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .enter-zoom  { animation: enterZoom 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .enter-flip  { animation: enterFlip 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .card {
+      width: 100%;
+      max-width: 390px;
+      padding: 30px 22px 26px;
+      border-radius: 30px;
+      text-align: center;
+      background: rgba(12, 16, 32, 0.42);
+      border: 1px solid var(--border, rgba(253, 224, 71, 0.45));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25),
+        0 0 40px var(--glow, rgba(250, 204, 21, 0.22));
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
 
-    .mode-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    .mode-pill {
+      display: inline-block;
       font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 1.1px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
       text-transform: uppercase;
-      padding: 5px 12px;
+      padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       color: var(--accent, #fde047);
       margin-bottom: 14px;
+      transform: translateZ(20px);
     }
 
-    .hero-emoji {
-      font-size: 3.45rem;
-      line-height: 1.1;
-      margin-bottom: 10px;
+    .emoji {
+      font-size: 3.4rem;
+      margin-bottom: 8px;
       display: inline-block;
-      filter: drop-shadow(0 0 18px var(--glow, rgba(250, 204, 21, 0.45)));
+      filter: drop-shadow(0 0 22px var(--glow, rgba(250, 204, 21, 0.55)));
+      transform: translateZ(35px);
     }
-    .anim-float { animation: floatSlow 2.5s ease-in-out infinite; }
-    .anim-pulse { animation: pulseBeat 1.55s ease-in-out infinite; }
-    .anim-tilt  { animation: tiltSwing 2.7s ease-in-out infinite; }
-    .anim-spin  { animation: spinWobble 3.2s ease-in-out infinite; }
-    .anim-hop   { animation: hopJoy 1.8s ease-in-out infinite; }
 
     h1 {
-      font-size: clamp(1.68rem, 7vw, 2.25rem);
+      font-size: clamp(1.85rem, 7.5vw, 2.45rem);
       font-weight: 900;
-      line-height: 1.2;
-      background: var(--title-grad, linear-gradient(90deg, #fde047, #fb923c, #fde047));
-      background-size: 200% auto;
+      line-height: 1.15;
+      letter-spacing: -0.5px;
+      background: var(--title-grad, linear-gradient(90deg, #fef08a, #fb923c, #f472b6, #fef08a));
+      background-size: 220% auto;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: shine 3.4s linear infinite;
+      animation: shine 3.8s linear infinite;
+      transform: translateZ(30px);
     }
 
-    .msg {
+    .wish {
       margin-top: 14px;
       font-size: 1rem;
       line-height: 1.65;
       color: #f1f5f9;
-      min-height: 3.3em;
-      animation: textFade 0.55s ease both;
+      min-height: 4.9em;
+      transform: translateZ(18px);
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1em;
+      background: var(--accent, #fde047);
+      margin-left: 2px;
+      vertical-align: -2px;
+      animation: blink 0.8s steps(2) infinite;
     }
 
     .actions {
@@ -115,255 +126,110 @@
       gap: 10px;
       justify-content: center;
       flex-wrap: wrap;
+      transform: translateZ(24px);
     }
 
-    .btn-primary {
+    button {
       min-height: 44px;
-      border: 1px solid var(--accent, #fde047);
-      background: rgba(255, 255, 255, 0.15);
-      color: #fff;
-      font-size: 0.92rem;
-      font-weight: 700;
+      border-radius: 999px;
       padding: 10px 20px;
-      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
       cursor: pointer;
+      transition: transform 0.15s ease;
     }
-    .btn-secondary {
-      min-height: 44px;
+    button:active { transform: scale(0.94); }
+
+    .btn-main {
+      border: 1px solid var(--accent, #fde047);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      box-shadow: 0 0 20px var(--glow, rgba(250, 204, 21, 0.25));
+    }
+    .btn-ghost {
       border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.06);
       color: #e2e8f0;
-      font-size: 0.88rem;
-      font-weight: 600;
-      padding: 10px 16px;
-      border-radius: 999px;
-      cursor: pointer;
-    }
-    .btn-primary:active, .btn-secondary:active {
-      transform: scale(0.95);
     }
 
-    @keyframes enterPop {
-      from { opacity: 0; transform: scale(0.88) translateY(22px); }
-      to   { opacity: 1; transform: scale(1) translateY(0); }
-    }
-    @keyframes enterSlide {
-      from { opacity: 0; transform: translateY(38px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes enterZoom {
-      from { opacity: 0; transform: scale(1.1); }
-      to   { opacity: 1; transform: scale(1); }
-    }
-    @keyframes enterFlip {
-      from { opacity: 0; transform: perspective(700px) rotateX(14deg) translateY(20px); }
-      to   { opacity: 1; transform: perspective(700px) rotateX(0deg) translateY(0); }
-    }
-    @keyframes textFade {
-      from { opacity: 0; transform: translateY(8px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0); }
-      50%      { transform: translateY(-9px); }
-    }
-    @keyframes pulseBeat {
-      0%, 100% { transform: scale(1); }
-      50%      { transform: scale(1.14); }
-    }
-    @keyframes tiltSwing {
-      0%, 100% { transform: rotate(-7deg); }
-      50%      { transform: rotate(7deg); }
-    }
-    @keyframes spinWobble {
-      0%, 100% { transform: rotate(-4deg) scale(1); }
-      50%      { transform: rotate(4deg) scale(1.07); }
-    }
-    @keyframes hopJoy {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50%      { transform: translateY(-10px) scale(1.08); }
-    }
-    @keyframes shine {
-      to { background-position: 200% center; }
-    }
+    @keyframes shine { to { background-position: 220% center; } }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
   </style>
 </head>
 <body>
-  <canvas id="stage"></canvas>
+  <canvas id="webgl"></canvas>
 
-  <main class="card enter-pop" id="card">
-    <div class="mode-tag" id="modeTag">✦ RANDOM MODE</div>
-    <div class="hero-emoji anim-float" id="heroEmoji">🎆</div>
-    <h1 id="headline">Happy New Year 2027</h1>
-    <p class="msg" id="wishText">กำลังสุ่มคำอวยพรและแอนิเมชัน...</p>
-    <div class="actions">
-      <button class="btn-primary" id="rerollBtn">สุ่มใหม่เลย 🎲</button>
-      <button class="btn-secondary" id="soundBtn">🔊 เสียง: เปิด</button>
-    </div>
-  </main>
+  <div class="ui-layer">
+    <main class="card" id="card">
+      <div class="mode-pill" id="modePill">✦ 3D EXPERIENCE</div>
+      <div class="emoji" id="emoji">🎆</div>
+      <h1 id="headline">Happy New Year 2027</h1>
+      <p class="wish" id="wishBox"></p>
+      <div class="actions">
+        <button class="btn-main" id="rerollBtn">สุ่มฉากใหม่ 🎲</button>
+        <button class="btn-ghost" id="boomBtn">ยิงพลุ 🎉</button>
+      </div>
+    </main>
+  </div>
 
   <script>
-    const canvas = document.getElementById('stage');
-    const ctx = canvas.getContext('2d');
     const card = document.getElementById('card');
-    const modeTag = document.getElementById('modeTag');
-    const heroEmoji = document.getElementById('heroEmoji');
-    const headline = document.getElementById('headline');
-    const wishText = document.getElementById('wishText');
+    const modePill = document.getElementById('modePill');
+    const emojiEl = document.getElementById('emoji');
+    const headlineEl = document.getElementById('headline');
+    const wishBox = document.getElementById('wishBox');
     const rerollBtn = document.getElementById('rerollBtn');
-    const soundBtn = document.getElementById('soundBtn');
+    const boomBtn = document.getElementById('boomBtn');
 
-    let w, h, dpr;
-    let particles = [];
-    let currentTheme = null;
-    let currentWish = null;
-    let autoTimer = null;
-    let soundOn = true;
-    let audioCtx = null;
-
-    const CARD_ENTERS = ['enter-pop', 'enter-slide', 'enter-zoom', 'enter-flip'];
-    const EMOJI_ANIMS = ['anim-float', 'anim-pulse', 'anim-tilt', 'anim-spin', 'anim-hop'];
-
-    const THEMES = [
+    // ========== 1. ธีม 3D แบบสุ่ม ==========
+    const SCENES = [
       {
-        id: 'golden-burst',
-        label: 'GOLDEN FIREWORKS',
+        label: '3D GOLDEN GALAXY',
         emoji: '🥂',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #3b2609, #08070d 78%)',
-        border: 'rgba(250, 204, 21, 0.5)',
-        glow: 'rgba(250, 204, 21, 0.25)',
         accent: '#fde047',
-        titleGrad: 'linear-gradient(90deg, #fef08a, #f59e0b, #fde047)',
-        palette: ['#fde047', '#f59e0b', '#fef9c3', '#fb923c'],
-        style: 'burst',
-        notes: [523.25, 659.25, 783.99, 1046.5]
+        border: 'rgba(253, 224, 71, 0.5)',
+        glow: 'rgba(250, 204, 21, 0.28)',
+        grad: 'linear-gradient(90deg, #fef08a, #f59e0b, #fb923c, #fef08a)',
+        colorA: 0xfde047,
+        colorB: 0xf97316,
+        bgHex: 0x07060d,
+        mode: 'galaxy'
       },
       {
-        id: 'neon-orbit',
-        label: 'NEON ORBIT',
+        label: '3D CYBER NEON',
         emoji: '⚡',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #0c2942, #050814 78%)',
-        border: 'rgba(56, 189, 248, 0.5)',
-        glow: 'rgba(56, 189, 248, 0.25)',
         accent: '#38bdf8',
-        titleGrad: 'linear-gradient(90deg, #38bdf8, #f472b6, #38bdf8)',
-        palette: ['#38bdf8', '#f472b6', '#818cf8', '#22d3ee'],
-        style: 'orbit',
-        notes: [440, 554.37, 659.25, 880]
+        border: 'rgba(56, 189, 248, 0.55)',
+        glow: 'rgba(56, 189, 248, 0.3)',
+        grad: 'linear-gradient(90deg, #38bdf8, #f472b6, #a78bfa, #38bdf8)',
+        colorA: 0x38bdf8,
+        colorB: 0xf472b6,
+        bgHex: 0x040712,
+        mode: 'torus'
       },
       {
-        id: 'confetti-rush',
-        label: 'CONFETTI RUSH',
-        emoji: '🎉',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #33173d, #080712 78%)',
-        border: 'rgba(244, 114, 182, 0.5)',
-        glow: 'rgba(244, 114, 182, 0.25)',
-        accent: '#f472b6',
-        titleGrad: 'linear-gradient(90deg, #f472b6, #fde047, #34d399, #f472b6)',
-        palette: ['#f472b6', '#fde047', '#34d399', '#60a5fa', '#c084fc'],
-        style: 'confetti',
-        notes: [587.33, 739.99, 880, 1174.66]
-      },
-      {
-        id: 'aurora-ribbon',
-        label: 'AURORA WAVE',
+        label: '3D AURORA SPHERE',
         emoji: '🌌',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #0c352e, #050a12 78%)',
-        border: 'rgba(45, 212, 191, 0.5)',
-        glow: 'rgba(45, 212, 191, 0.24)',
         accent: '#5eead4',
-        titleGrad: 'linear-gradient(90deg, #5eead4, #a78bfa, #38bdf8, #5eead4)',
-        palette: ['#2dd4bf', '#a78bfa', '#38bdf8', '#fde047'],
-        style: 'aurora',
-        notes: [493.88, 659.25, 783.99, 987.77]
+        border: 'rgba(94, 234, 212, 0.5)',
+        glow: 'rgba(45, 212, 191, 0.28)',
+        grad: 'linear-gradient(90deg, #5eead4, #818cf8, #fde047, #5eead4)',
+        colorA: 0x2dd4bf,
+        colorB: 0x818cf8,
+        bgHex: 0x030b12,
+        mode: 'sphere'
       },
       {
-        id: 'shockwave-ring',
-        label: 'SHOCKWAVE RING',
-        emoji: '💥',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #42190c, #090608 78%)',
-        border: 'rgba(251, 146, 60, 0.5)',
-        glow: 'rgba(251, 146, 60, 0.25)',
-        accent: '#fdba74',
-        titleGrad: 'linear-gradient(90deg, #fdba74, #f87171, #fde047)',
-        palette: ['#fb923c', '#f87171', '#fde047', '#ffffff'],
-        style: 'ring',
-        notes: [523.25, 698.46, 880, 1046.5]
-      },
-      {
-        id: 'meteor-shower',
-        label: 'METEOR SHOWER',
-        emoji: '☄️',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #162047, #050711 78%)',
-        border: 'rgba(129, 140, 248, 0.5)',
-        glow: 'rgba(129, 140, 248, 0.24)',
-        accent: '#a5b4fc',
-        titleGrad: 'linear-gradient(90deg, #a5b4fc, #fde047, #38bdf8)',
-        palette: ['#a5b4fc', '#fde047', '#ffffff', '#7dd3fc'],
-        style: 'meteor',
-        notes: [587.33, 880, 1174.66, 1318.5]
-      },
-      {
-        id: 'galaxy-vortex',
-        label: 'GALAXY VORTEX',
-        emoji: '🌀',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #271347, #06050e 78%)',
-        border: 'rgba(192, 132, 252, 0.5)',
-        glow: 'rgba(192, 132, 252, 0.25)',
-        accent: '#d8b4fe',
-        titleGrad: 'linear-gradient(90deg, #d8b4fe, #38bdf8, #f472b6)',
-        palette: ['#c084fc', '#38bdf8', '#f472b6', '#fde047'],
-        style: 'vortex',
-        notes: [440, 659.25, 783.99, 987.77]
-      },
-      {
-        id: 'bubble-float',
-        label: 'BUBBLE GLOW',
-        emoji: '🫧',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #113042, #050a12 78%)',
-        border: 'rgba(103, 232, 249, 0.5)',
-        glow: 'rgba(103, 232, 249, 0.22)',
-        accent: '#67e8f9',
-        titleGrad: 'linear-gradient(90deg, #67e8f9, #f9a8d4, #fde047)',
-        palette: ['#67e8f9', '#f9a8d4', '#a5f3fc', '#fde68a'],
-        style: 'bubble',
-        notes: [523.25, 659.25, 783.99, 1046.5]
-      },
-      {
-        id: 'sparkle-fountain',
-        label: 'SPARK FOUNTAIN',
-        emoji: '🎇',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #3a182b, #08060c 78%)',
-        border: 'rgba(244, 114, 182, 0.5)',
-        glow: 'rgba(244, 114, 182, 0.24)',
-        accent: '#f9a8d4',
-        titleGrad: 'linear-gradient(90deg, #fde047, #f472b6, #fb7185)',
-        palette: ['#fde047', '#f472b6', '#fb7185', '#ffffff'],
-        style: 'fountain',
-        notes: [587.33, 783.99, 987.77, 1174.66]
-      },
-      {
-        id: 'ice-crystal',
-        label: 'ICE CRYSTAL',
-        emoji: '❄️',
-        title: 'Happy New Year 2027',
-        bg: 'radial-gradient(circle at 50% 15%, #122b45, #050c14 78%)',
-        border: 'rgba(125, 211, 252, 0.5)',
-        glow: 'rgba(125, 211, 252, 0.22)',
-        accent: '#7dd3fc',
-        titleGrad: 'linear-gradient(90deg, #e0f2fe, #7dd3fc, #bae6fd)',
-        palette: ['#e0f2fe', '#7dd3fc', '#bae6fd', '#ffffff'],
-        style: 'snow',
-        notes: [659.25, 783.99, 987.77, 1318.5]
+        label: '3D STAR WARP',
+        emoji: '🚀',
+        accent: '#c084fc',
+        border: 'rgba(192, 132, 252, 0.55)',
+        glow: 'rgba(192, 132, 252, 0.3)',
+        grad: 'linear-gradient(90deg, #d8b4fe, #f472b6, #38bdf8, #d8b4fe)',
+        colorA: 0xc084fc,
+        colorB: 0x38bdf8,
+        bgHex: 0x060410,
+        mode: 'warp'
       }
     ];
 
@@ -371,445 +237,212 @@
       'ขอให้ปี 2027 เป็นปีที่ใจฟูทุกวัน เรื่องดี ๆ ไหลมาเทมาแบบไม่ทันตั้งตัวครับ',
       'ปีใหม่นี้ขอให้สุขภาพแข็งแรง การงานราบรื่น และได้ยิ้มกว้าง ๆ กับเรื่องที่ชอบบ่อยขึ้นนะ',
       'ขอให้ทุกความตั้งใจในปีนี้ค่อย ๆ เป็นรูปเป็นร่าง และได้พักผ่อนอย่างเต็มที่ในวันที่เหนื่อยครับ',
-      'เปิดปีใหม่มาขอให้เจอแต่คนดี ๆ บรรยากาศดี ๆ และมีพลังบวกติดตัวตลอดทั้งปี',
-      'ขอให้ปี 2027 เป็นปีที่ทุกก้าวเดินมั่นคง สบายใจ และสมหวังในแบบของคุณเองครับ ✨',
       'ปีใหม่นี้ขอให้บัญชีไม่สะดุด งานไม่ติดขัด และนอนหลับสบายแบบไม่ต้องคิดมากนะ',
       'ขอให้ปี 2027 เป็นปีที่ทำอะไรก็ง่ายขึ้น ปัญหาน้อยลง และมีเรื่องให้ฉลองบ่อยขึ้นครับ',
-      'ขอให้ปีใหม่นี้เต็มไปด้วยโอกาสดี ๆ มิตรภาพดี ๆ และช่วงเวลาที่น่าจดจำในทุกเดือน',
       'ส่งพลังบวกต้อนรับปี 2027 ขอให้โชคดีมาเคาะประตูบ้านแบบไม่ทันตั้งตัวเลยครับ 🎉',
-      'ขอให้ปีนี้เป็นปีที่กล้าลองสิ่งใหม่ ๆ สำเร็จตามเป้า และมีความสุขกับปัจจุบันได้ง่ายขึ้นนะ',
-      'ขอให้ปี 2027 ใจนิ่งขึ้น ร่างกายฟิตขึ้น และยิ้มได้ง่ายขึ้นในทุกเช้าที่ตื่นครับ',
-      'ปีใหม่แล้ว ขอให้ทุกเรื่องวุ่นวายคลี่คลาย เหลือไว้แต่สิ่งดี ๆ และคนที่หวังดีกับคุณครับ ✨',
-      'ขอให้ปี 2027 เต็มไปด้วยความสบายใจ งานลื่นไหล โชคลาภแวะมาทักทายบ่อย ๆ ครับ',
-      'ปีใหม่ขอให้เป็นปีที่เจอแต่คำตอบที่ใช่ ได้อยู่กับคนสบายใจ และมีเวลาให้ตัวเองมากขึ้นนะ',
-      'ขอให้ทุกวันของปี 2027 มีรอยยิ้มเล็ก ๆ ที่ทำให้รู้สึกว่าชีวิตมันก็ดีเหมือนกันนะ',
-      'ปีใหม่นี้ขอให้แข็งแรงทั้งกายและใจ เดินทางปลอดภัยทุกเส้นทาง และสมหวังทุกเรื่องครับ 🌟',
-      'เปิดศักราช 2027 ขอให้เรื่องยากกลายเป็นเรื่องง่าย เรื่องดี ๆ ทวีคูณขึ้นเรื่อย ๆ เลยนะ',
-      'ขอให้ปีใหม่นี้เป็นปีที่เริ่มต้นอะไรก็ราบรื่น จบอะไรก็สวยงาม และมีแต่ความสุขตลอดปีครับ 🎉'
+      'ขอให้ปีนี้กล้าลองสิ่งใหม่ ๆ สำเร็จตามเป้า และมีความสุขกับปัจจุบันได้ง่ายขึ้นนะ',
+      'เปิดศักราช 2027 ขอให้เรื่องยากกลายเป็นเรื่องง่าย เรื่องดี ๆ ทวีคูณขึ้นเรื่อย ๆ เลยครับ ✨'
     ];
 
-    // ระบบสุ่มแบบสับไพ่ไม่ซ้ำจนกว่าจะครบชุด
-    function createShuffler(items) {
-      let bag = [];
-      let lastItem = null;
-      return function next() {
-        if (bag.length === 0) {
-          bag = [...items];
-          for (let i = bag.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [bag[i], bag[j]] = [bag[j], bag[i]];
-          }
-          if (bag.length > 1 && bag[bag.length - 1] === lastItem) {
-            const swapIdx = Math.floor(Math.random() * (bag.length - 1));
-            [bag[bag.length - 1], bag[swapIdx]] = [bag[swapIdx], bag[bag.length - 1]];
-          }
+    // ========== 2. ตั้งค่าฉาก Three.js (3D) ==========
+    const canvas = document.getElementById('webgl');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.z = 5.5;
+
+    let activeGroup = new THREE.Group();
+    scene.add(activeGroup);
+
+    let currentSceneIdx = -1;
+    let currentWishIdx = -1;
+    let currentMode = 'galaxy';
+    let typeTimer = null;
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        const obj = group.children[0];
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+        group.remove(obj);
+      }
+    }
+
+    function build3DScene(cfg) {
+      clearGroup(activeGroup);
+      scene.background = new THREE.Color(cfg.bgHex);
+      currentMode = cfg.mode;
+
+      const count = 900;
+      const positions = new Float32Array(count * 3);
+      const colors = new Float32Array(count * 3);
+      const cA = new THREE.Color(cfg.colorA);
+      const cB = new THREE.Color(cfg.colorB);
+
+      for (let i = 0; i < count; i++) {
+        const i3 = i * 3;
+        let x = 0, y = 0, z = 0;
+
+        if (cfg.mode === 'galaxy') {
+          const r = Math.random() * 4.5 + 0.3;
+          const branch = (i % 4) * ((Math.PI * 2) / 4);
+          const spin = r * 1.15;
+          x = Math.cos(branch + spin) * r + (Math.random() - 0.5) * 0.45;
+          y = (Math.random() - 0.5) * 0.7;
+          z = Math.sin(branch + spin) * r + (Math.random() - 0.5) * 0.45;
+        } else if (cfg.mode === 'sphere') {
+          const phi = Math.acos(-1 + (2 * i) / count);
+          const theta = Math.sqrt(count * Math.PI) * phi;
+          const r = 2.6 + (Math.random() - 0.5) * 0.3;
+          x = r * Math.cos(theta) * Math.sin(phi);
+          y = r * Math.sin(theta) * Math.sin(phi);
+          z = r * Math.cos(phi);
+        } else if (cfg.mode === 'warp') {
+          x = (Math.random() - 0.5) * 14;
+          y = (Math.random() - 0.5) * 14;
+          z = (Math.random() - 0.5) * 20;
+        } else {
+          // torus ring
+          const u = Math.random() * Math.PI * 2;
+          const v = Math.random() * Math.PI * 2;
+          const R = 2.4;
+          const r = 0.65;
+          x = (R + r * Math.cos(v)) * Math.cos(u);
+          y = (R + r * Math.cos(v)) * Math.sin(u);
+          z = r * Math.sin(v);
         }
-        const picked = bag.pop();
-        lastItem = picked;
-        return picked;
-      };
-    }
 
-    const nextTheme = createShuffler(THEMES);
-    const nextWish = createShuffler(WISHES);
-    const nextCardEnter = createShuffler(CARD_ENTERS);
-    const nextEmojiAnim = createShuffler(EMOJI_ANIMS);
+        positions[i3] = x;
+        positions[i3 + 1] = y;
+        positions[i3 + 2] = z;
 
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    function spawnBurst(cx, cy, palette, count = 42) {
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
-        const speed = Math.random() * 4.2 + 1.4;
-        particles.push({
-          kind: 'dot',
-          x: cx ?? Math.random() * w * 0.8 + w * 0.1,
-          y: cy ?? Math.random() * h * 0.45 + h * 0.08,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: 1,
-          decay: Math.random() * 0.012 + 0.011,
-          size: Math.random() * 2.4 + 1.2,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
+        const mix = cA.clone().lerp(cB, Math.random());
+        colors[i3] = mix.r;
+        colors[i3 + 1] = mix.g;
+        colors[i3 + 2] = mix.b;
       }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: cfg.mode === 'warp' ? 0.08 : 0.065,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+
+      const points = new THREE.Points(geo, mat);
+      activeGroup.add(points);
+
+      // แอนิเมชันซูมเข้าด้วย GSAP
+      activeGroup.scale.set(0.3, 0.3, 0.3);
+      gsap.to(activeGroup.scale, { x: 1, y: 1, z: 1, duration: 1.2, ease: 'expo.out' });
     }
 
-    function spawnConfetti(palette, count = 34) {
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          kind: 'rect',
-          x: Math.random() * w,
-          y: -15 - Math.random() * 80,
-          vx: (Math.random() - 0.5) * 1.8,
-          vy: Math.random() * 2.4 + 1.4,
-          rot: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.14,
-          life: 1,
-          decay: 0.0045,
-          bw: Math.random() * 7 + 5,
-          bh: Math.random() * 4 + 3,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      }
+    // ========== 3. เอฟเฟกต์พิมพ์ดีด ==========
+    function typeWish(text) {
+      if (typeTimer) clearInterval(typeTimer);
+      wishBox.innerHTML = '';
+      let i = 0;
+      typeTimer = setInterval(() => {
+        i++;
+        wishBox.innerHTML = text.slice(0, i) + '<span class="cursor"></span>';
+        if (i >= text.length) clearInterval(typeTimer);
+      }, 28);
     }
 
-    function spawnOrbit(palette, count = 32) {
-      const cx = w * 0.5;
-      const cy = h * 0.32;
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count;
-        const radius = 32 + Math.random() * 68;
-        particles.push({
-          kind: 'orbit',
-          cx, cy,
-          angle,
-          radius,
-          vAngle: (Math.random() > 0.5 ? 1 : -1) * (Math.random() * 0.045 + 0.025),
-          expand: Math.random() * 1.4 + 0.5,
-          life: 1,
-          decay: 0.011,
-          size: Math.random() * 2.3 + 1.2,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      }
+    // ========== 4. ยิงพลุฟิสิกส์จริงด้วย canvas-confetti ==========
+    function fireConfetti(accentHex) {
+      const defaults = { origin: { y: 0.62 }, zIndex: 10, colors: [accentHex, '#ffffff', '#fde047', '#f472b6'] };
+      confetti({ ...defaults, particleCount: 45, spread: 70, startVelocity: 42 });
+      setTimeout(() => {
+        confetti({ ...defaults, particleCount: 30, angle: 60, spread: 55, origin: { x: 0.05, y: 0.7 } });
+        confetti({ ...defaults, particleCount: 30, angle: 120, spread: 55, origin: { x: 0.95, y: 0.7 } });
+      }, 180);
     }
 
-    function spawnAurora(palette, count = 18) {
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          kind: 'wave',
-          x: (w / count) * i + Math.random() * 20,
-          baseY: h * (0.18 + Math.random() * 0.35),
-          phase: Math.random() * Math.PI * 2,
-          amp: 16 + Math.random() * 22,
-          life: 1,
-          decay: 0.005,
-          r: Math.random() * 10 + 8,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      }
+    // ========== 5. สุ่มฉาก + แอนิเมชันเข้าการ์ด ==========
+    function pickNextIndex(len, exclude) {
+      if (len <= 1) return 0;
+      let idx = exclude;
+      while (idx === exclude) idx = Math.floor(Math.random() * len);
+      return idx;
     }
 
-    function spawnRing(palette, count = 3) {
-      const cx = w * 0.5;
-      const cy = h * 0.34;
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          kind: 'ring',
-          cx, cy,
-          radius: 10 + i * 24,
-          grow: 2.8 + i * 0.4,
-          life: 1,
-          decay: 0.012,
-          color: palette[i % palette.length]
-        });
-      }
-      spawnBurst(cx, cy, palette, 24);
+    function applyRandomScene() {
+      currentSceneIdx = pickNextIndex(SCENES.length, currentSceneIdx);
+      currentWishIdx = pickNextIndex(WISHES.length, currentWishIdx);
+      const cfg = SCENES[currentSceneIdx];
+
+      card.style.setProperty('--accent', cfg.accent);
+      card.style.setProperty('--border', cfg.border);
+      card.style.setProperty('--glow', cfg.glow);
+      card.style.setProperty('--title-grad', cfg.grad);
+
+      modePill.textContent = `✦ ${cfg.label}`;
+      emojiEl.textContent = cfg.emoji;
+
+      build3DScene(cfg);
+      typeWish(WISHES[currentWishIdx]);
+      fireConfetti(cfg.accent);
+
+      // GSAP Animate ตัวการ์ดและข้อความ
+      gsap.fromTo(card,
+        { opacity: 0, scale: 0.82, y: 36, rotationX: 16 },
+        { opacity: 1, scale: 1, y: 0, rotationX: 0, duration: 0.85, ease: 'back.out(1.4)' }
+      );
+      gsap.fromTo(emojiEl,
+        { scale: 0.4, rotation: -20 },
+        { scale: 1, rotation: 0, duration: 0.75, delay: 0.12, ease: 'elastic.out(1, 0.5)' }
+      );
+      gsap.fromTo(headlineEl,
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.6, delay: 0.18, ease: 'power3.out' }
+      );
     }
 
-    function spawnMeteor(palette, count = 8) {
-      for (let i = 0; i < count; i++) {
-        const sx = Math.random() * w * 1.1;
-        const sy = Math.random() * h * 0.35;
-        particles.push({
-          kind: 'meteor',
-          x: sx,
-          y: sy,
-          vx: -(Math.random() * 5 + 4),
-          vy: Math.random() * 4 + 3.5,
-          len: Math.random() * 28 + 20,
-          life: 1,
-          decay: 0.015,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      }
-    }
+    // ========== 6. ขยับการ์ด 3D ตามนิ้วแตะ ==========
+    window.addEventListener('pointermove', (e) => {
+      const rx = ((e.clientY / window.innerHeight) - 0.5) * -12;
+      const ry = ((e.clientX / window.innerWidth) - 0.5) * 12;
+      gsap.to(card, { rotationX: rx, rotationY: ry, duration: 0.45, ease: 'power2.out' });
+    });
 
-    function spawnVortex(palette, count = 36) {
-      const cx = w * 0.5;
-      const cy = h * 0.34;
-      for (let i = 0; i < count; i++) {
-        const angle = (Math.PI * 2 * i) / count;
-        const radius = 140 - (i % 6) * 14;
-        particles.push({
-          kind: 'vortex',
-          cx, cy,
-          angle,
-          radius,
-          vAngle: 0.075,
-          shrink: 1.35,
-          life: 1,
-          decay: 0.011,
-          size: Math.random() * 2.2 + 1.2,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      }
-    }
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
 
-    function spawnBubble(palette, count = 18) {
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          kind: 'bubble',
-          x: Math.random() * w,
-          y: h + 20 + Math.random() * 80,
-          phase: Math.random() * Math.PI * 2,
-          vy: -(Math.random() * 1.5 + 0.8),
-          r: Math.random() * 8 + 5,
-          life: 1,
-          decay: 0.0045,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      }
-    }
-
-    function spawnFountain(palette, count = 34) {
-      const cx = w * 0.5 + (Math.random() - 0.5) * 60;
-      const cy = h * 0.85;
-      for (let i = 0; i < count; i++) {
-        const spread = (Math.random() - 0.5) * 4.5;
-        const lift = -(Math.random() * 5.5 + 4.5);
-        particles.push({
-          kind: 'dot',
-          x: cx,
-          y: cy,
-          vx: spread,
-          vy: lift,
-          life: 1,
-          decay: 0.012,
-          size: Math.random() * 2.3 + 1.2,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      }
-    }
-
-    function spawnSnow(palette, count = 30) {
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          kind: 'snow',
-          x: Math.random() * w,
-          y: -10 - Math.random() * 60,
-          vx: (Math.random() - 0.5) * 1.1,
-          vy: Math.random() * 1.6 + 0.8,
-          life: 1,
-          decay: 0.004,
-          size: Math.random() * 2.8 + 1.2,
-          color: palette[Math.floor(Math.random() * palette.length)]
-        });
-      }
-    }
-
-    function triggerThemeEffect(theme, x, y) {
-      if (x !== undefined && y !== undefined) {
-        spawnBurst(x, y, theme.palette, 30);
-        return;
-      }
-      switch (theme.style) {
-        case 'burst': spawnBurst(undefined, undefined, theme.palette, 44); break;
-        case 'confetti': spawnConfetti(theme.palette, 34); break;
-        case 'orbit': spawnOrbit(theme.palette, 32); break;
-        case 'aurora': spawnAurora(theme.palette, 18); break;
-        case 'ring': spawnRing(theme.palette, 3); break;
-        case 'meteor': spawnMeteor(theme.palette, 8); break;
-        case 'vortex': spawnVortex(theme.palette, 36); break;
-        case 'bubble': spawnBubble(theme.palette, 18); break;
-        case 'fountain': spawnFountain(theme.palette, 34); break;
-        case 'snow': spawnSnow(theme.palette, 30); break;
-      }
-    }
-
-    function ensureAudio() {
-      if (!audioCtx) {
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioContextClass) audioCtx = new AudioContextClass();
-      }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
-    }
-
-    function playNotes(notes) {
-      if (!soundOn || !notes) return;
-      try {
-        ensureAudio();
-        if (!audioCtx) return;
-        notes.forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'triangle';
-          const start = audioCtx.currentTime + idx * 0.1;
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.001, start);
-          gain.gain.exponentialRampToValueAtTime(0.09, start + 0.025);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(start);
-          osc.stop(start + 0.6);
-        });
-      } catch (e) {}
-    }
-
-    function applyRandomExperience(withSound = false) {
-      currentTheme = nextTheme();
-      currentWish = nextWish();
-      const enterClass = nextCardEnter();
-      const emojiClass = nextEmojiAnim();
-
-      document.body.style.setProperty('--bg', currentTheme.bg);
-      card.style.setProperty('--border', currentTheme.border);
-      card.style.setProperty('--glow', currentTheme.glow);
-      card.style.setProperty('--accent', currentTheme.accent);
-      card.style.setProperty('--title-grad', currentTheme.titleGrad);
-
-      modeTag.textContent = `✦ ${currentTheme.label}`;
-      heroEmoji.textContent = currentTheme.emoji;
-      heroEmoji.className = `hero-emoji ${emojiClass}`;
-      headline.textContent = currentTheme.title;
-      wishText.textContent = currentWish;
-
-      card.className = 'card';
-      void card.offsetWidth;
-      card.className = `card ${enterClass}`;
-
-      wishText.style.animation = 'none';
-      void wishText.offsetWidth;
-      wishText.style.animation = 'textFade 0.55s ease both';
-
-      particles = [];
-      triggerThemeEffect(currentTheme);
-
-      if (autoTimer) clearInterval(autoTimer);
-      autoTimer = setInterval(() => {
-        if (currentTheme) triggerThemeEffect(currentTheme);
-      }, 1450);
-
-      if (withSound) playNotes(currentTheme.notes);
-    }
+    rerollBtn.addEventListener('click', applyRandomScene);
+    boomBtn.addEventListener('click', () => fireConfetti(SCENES[currentSceneIdx]?.accent || '#fde047'));
 
     function animate() {
-      ctx.fillStyle = 'rgba(7, 9, 18, 0.22)';
-      ctx.fillRect(0, 0, w, h);
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.life -= p.decay;
-        if (p.life <= 0) {
-          particles.splice(i, 1);
-          continue;
-        }
-
-        ctx.globalAlpha = Math.max(0, p.life);
-
-        if (p.kind === 'dot') {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.vy += 0.038;
-          p.vx *= 0.985;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (p.kind === 'rect') {
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vRot;
-          ctx.fillStyle = p.color;
-          ctx.save();
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillRect(-p.bw / 2, -p.bh / 2, p.bw, p.bh);
-          ctx.restore();
-        } else if (p.kind === 'orbit') {
-          p.angle += p.vAngle;
-          p.radius += p.expand;
-          const px = p.cx + Math.cos(p.angle) * p.radius;
-          const py = p.cy + Math.sin(p.angle) * p.radius;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(px, py, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (p.kind === 'wave') {
-          p.phase += 0.035;
-          const wy = p.baseY + Math.sin(p.phase) * p.amp;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, wy, p.r, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (p.kind === 'ring') {
-          p.radius += p.grow;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(p.cx, p.cy, p.radius, 0, Math.PI * 2);
-          ctx.stroke();
-        } else if (p.kind === 'meteor') {
-          p.x += p.vx;
-          p.y += p.vy;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(p.x - p.vx * 3.2, p.y - p.vy * 3.2);
-          ctx.stroke();
-        } else if (p.kind === 'vortex') {
-          p.angle += p.vAngle;
-          p.radius = Math.max(4, p.radius - p.shrink);
-          const px = p.cx + Math.cos(p.angle) * p.radius;
-          const py = p.cy + Math.sin(p.angle) * p.radius;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(px, py, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        } else if (p.kind === 'bubble') {
-          p.phase += 0.04;
-          p.x += Math.sin(p.phase) * 0.8;
-          p.y += p.vy;
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.stroke();
-        } else if (p.kind === 'snow') {
-          p.x += p.vx + Math.sin(p.y * 0.02) * 0.35;
-          p.y += p.vy;
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      ctx.globalAlpha = 1;
       requestAnimationFrame(animate);
+      if (currentMode === 'warp') {
+        activeGroup.children.forEach(pts => {
+          const pos = pts.geometry.attributes.position.array;
+          for (let i = 2; i < pos.length; i += 3) {
+            pos[i] += 0.12;
+            if (pos[i] > 6) pos[i] = -14;
+          }
+          pts.geometry.attributes.position.needsUpdate = true;
+        });
+      } else {
+        activeGroup.rotation.y += 0.0045;
+        activeGroup.rotation.x += 0.0018;
+      }
+      renderer.render(scene, camera);
     }
 
-    window.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button') || !currentTheme) return;
-      ensureAudio();
-      triggerThemeEffect(currentTheme, e.clientX, e.clientY);
-    });
-
-    rerollBtn.addEventListener('click', () => {
-      applyRandomExperience(true);
-    });
-
-    soundBtn.addEventListener('click', () => {
-      soundOn = !soundOn;
-      soundBtn.textContent = soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
-      if (soundOn && currentTheme) playNotes(currentTheme.notes);
-    });
-
-    applyRandomExperience(false);
+    applyRandomScene();
     animate();
   </script>
 </body>
