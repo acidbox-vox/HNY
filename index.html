@@ -3,12 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Happy New Year 2027 — 3D Interactive</title>
+  <title>Happy New Year 2027 — Shader & Motion</title>
 
-  <!-- โหลดไลบรารี JS ตัวท็อปผ่าน CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 
   <style>
     * {
@@ -22,12 +19,12 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #03040b;
+      background: #05060c;
       color: #fff;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       touch-action: manipulation;
     }
-    #webgl {
+    #shaderCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
@@ -35,7 +32,7 @@
       z-index: 0;
     }
 
-    .ui-layer {
+    .ui {
       position: relative;
       z-index: 2;
       min-height: 100dvh;
@@ -43,85 +40,98 @@
       align-items: center;
       justify-content: center;
       padding: max(18px, env(safe-area-inset-top)) 18px max(18px, env(safe-area-inset-bottom)) 18px;
-      perspective: 1000px;
+      perspective: 1100px;
     }
 
     .card {
+      position: relative;
       width: 100%;
-      max-width: 390px;
-      padding: 30px 22px 26px;
+      max-width: 392px;
+      padding: 28px 22px 24px;
       border-radius: 30px;
       text-align: center;
-      background: rgba(12, 16, 32, 0.42);
-      border: 1px solid var(--border, rgba(253, 224, 71, 0.45));
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      box-shadow:
-        0 30px 70px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(255, 255, 255, 0.25),
-        0 0 40px var(--glow, rgba(250, 204, 21, 0.22));
+      background: rgba(10, 13, 26, 0.46);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
       transform-style: preserve-3d;
       will-change: transform;
     }
 
-    .mode-pill {
-      display: inline-block;
+    .top-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 0.72rem;
       font-weight: 800;
-      letter-spacing: 1.5px;
+      letter-spacing: 1.4px;
       text-transform: uppercase;
       padding: 6px 14px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.09);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--accent, #fde047);
-      margin-bottom: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--c1, #fde047);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       transform: translateZ(20px);
     }
 
-    .emoji {
-      font-size: 3.4rem;
-      margin-bottom: 8px;
-      display: inline-block;
-      filter: drop-shadow(0 0 22px var(--glow, rgba(250, 204, 21, 0.55)));
-      transform: translateZ(35px);
+    /* SVG สัญลักษณ์วาดเส้นเรืองแสง */
+    .svg-emblem {
+      width: 84px;
+      height: 84px;
+      margin: 12px auto 6px;
+      display: block;
+      transform: translateZ(32px);
+      filter: drop-shadow(0 0 14px var(--c1, #fde047));
+    }
+    .svg-stroke {
+      fill: none;
+      stroke: var(--c1, #fde047);
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 260;
+      stroke-dashoffset: 260;
+    }
+    .svg-stroke-alt {
+      fill: none;
+      stroke: var(--c2, #f472b6);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-dasharray: 260;
+      stroke-dashoffset: 260;
     }
 
     h1 {
-      font-size: clamp(1.85rem, 7.5vw, 2.45rem);
+      font-size: clamp(1.75rem, 7.2vw, 2.35rem);
       font-weight: 900;
       line-height: 1.15;
-      letter-spacing: -0.5px;
-      background: var(--title-grad, linear-gradient(90deg, #fef08a, #fb923c, #f472b6, #fef08a));
+      background: linear-gradient(90deg, var(--c1, #fde047), var(--c2, #f472b6), var(--c3, #38bdf8), var(--c1, #fde047));
       background-size: 220% auto;
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: shine 3.8s linear infinite;
-      transform: translateZ(30px);
+      animation: flowGrad 4s linear infinite;
+      transform: translateZ(28px);
     }
 
-    .wish {
+    .wish-wrap {
       margin-top: 14px;
-      font-size: 1rem;
-      line-height: 1.65;
-      color: #f1f5f9;
-      min-height: 4.9em;
+      min-height: 5.2em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       transform: translateZ(18px);
     }
 
-    .cursor {
-      display: inline-block;
-      width: 2px;
-      height: 1em;
-      background: var(--accent, #fde047);
-      margin-left: 2px;
-      vertical-align: -2px;
-      animation: blink 0.8s steps(2) infinite;
+    .wish {
+      font-size: 1rem;
+      line-height: 1.65;
+      color: #f8fafc;
     }
 
-    .actions {
-      margin-top: 20px;
+    .controls {
+      margin-top: 18px;
       display: flex;
       gap: 10px;
       justify-content: center;
@@ -132,104 +142,98 @@
     button {
       min-height: 44px;
       border-radius: 999px;
-      padding: 10px 20px;
-      font-size: 0.9rem;
+      padding: 10px 18px;
+      font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.15s ease;
+      transition: transform 0.14s ease;
     }
     button:active { transform: scale(0.94); }
 
-    .btn-main {
-      border: 1px solid var(--accent, #fde047);
+    .btn-roll {
+      border: 1px solid var(--c1, #fde047);
       background: rgba(255, 255, 255, 0.16);
       color: #fff;
-      box-shadow: 0 0 20px var(--glow, rgba(250, 204, 21, 0.25));
     }
-    .btn-ghost {
+    .btn-sound {
       border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.06);
+      background: rgba(255, 255, 255, 0.07);
       color: #e2e8f0;
     }
 
-    @keyframes shine { to { background-position: 220% center; } }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    @keyframes flowGrad {
+      to { background-position: 220% center; }
+    }
   </style>
 </head>
 <body>
-  <canvas id="webgl"></canvas>
+  <canvas id="shaderCanvas"></canvas>
 
-  <div class="ui-layer">
+  <div class="ui">
     <main class="card" id="card">
-      <div class="mode-pill" id="modePill">✦ 3D EXPERIENCE</div>
-      <div class="emoji" id="emoji">🎆</div>
-      <h1 id="headline">Happy New Year 2027</h1>
-      <p class="wish" id="wishBox"></p>
-      <div class="actions">
-        <button class="btn-main" id="rerollBtn">สุ่มฉากใหม่ 🎲</button>
-        <button class="btn-ghost" id="boomBtn">ยิงพลุ 🎉</button>
+      <div class="top-badge" id="badge">✦ SHADER MODE</div>
+
+      <svg class="svg-emblem" id="emblem" viewBox="0 0 100 100">
+        <!-- เส้นวาดแบบสุ่มตามโหมด -->
+        <path id="pathMain" class="svg-stroke" d="" />
+        <path id="pathSub" class="svg-stroke-alt" d="" />
+      </svg>
+
+      <h1>Happy New Year 2027</h1>
+
+      <div class="wish-wrap">
+        <p class="wish" id="wish"></p>
+      </div>
+
+      <div class="controls">
+        <button class="btn-roll" id="rollBtn">สุ่มโหมดใหม่ 🎲</button>
+        <button class="btn-sound" id="soundBtn">🔊 เสียง: เปิด</button>
       </div>
     </main>
   </div>
 
   <script>
     const card = document.getElementById('card');
-    const modePill = document.getElementById('modePill');
-    const emojiEl = document.getElementById('emoji');
-    const headlineEl = document.getElementById('headline');
-    const wishBox = document.getElementById('wishBox');
-    const rerollBtn = document.getElementById('rerollBtn');
-    const boomBtn = document.getElementById('boomBtn');
+    const badge = document.getElementById('badge');
+    const pathMain = document.getElementById('pathMain');
+    const pathSub = document.getElementById('pathSub');
+    const wishEl = document.getElementById('wish');
+    const rollBtn = document.getElementById('rollBtn');
+    const soundBtn = document.getElementById('soundBtn');
 
-    // ========== 1. ธีม 3D แบบสุ่ม ==========
-    const SCENES = [
+    // ========== 1. ชุดโหมด Shader + SVG Vector + สี ==========
+    const MODES = [
       {
-        label: '3D GOLDEN GALAXY',
-        emoji: '🥂',
-        accent: '#fde047',
-        border: 'rgba(253, 224, 71, 0.5)',
-        glow: 'rgba(250, 204, 21, 0.28)',
-        grad: 'linear-gradient(90deg, #fef08a, #f59e0b, #fb923c, #fef08a)',
-        colorA: 0xfde047,
-        colorB: 0xf97316,
-        bgHex: 0x07060d,
-        mode: 'galaxy'
+        name: 'SOLAR PLASMA',
+        c1: '#fde047', c2: '#fb7185', c3: '#f97316',
+        uA: [1.0, 0.78, 0.2], uB: [0.95, 0.28, 0.48], uC: [0.12, 0.05, 0.2],
+        dMain: 'M50 12 L61 36 L87 39 L67 56 L73 82 L50 68 L27 82 L33 56 L13 39 L39 36 Z',
+        dSub: 'M50 22 A28 28 0 1 1 49.9 22',
+        chords: [[523.25, 659.25, 783.99], [587.33, 739.99, 880], [659.25, 783.99, 987.77]]
       },
       {
-        label: '3D CYBER NEON',
-        emoji: '⚡',
-        accent: '#38bdf8',
-        border: 'rgba(56, 189, 248, 0.55)',
-        glow: 'rgba(56, 189, 248, 0.3)',
-        grad: 'linear-gradient(90deg, #38bdf8, #f472b6, #a78bfa, #38bdf8)',
-        colorA: 0x38bdf8,
-        colorB: 0xf472b6,
-        bgHex: 0x040712,
-        mode: 'torus'
+        name: 'CYBER AURORA',
+        c1: '#38bdf8', c2: '#a78bfa', c3: '#34d399',
+        uA: [0.22, 0.74, 0.97], uB: [0.65, 0.55, 0.98], uC: [0.04, 0.08, 0.18],
+        dMain: 'M20 50 C30 22, 70 22, 80 50 C70 78, 30 78, 20 50 Z',
+        dSub: 'M28 50 L50 28 L72 50 L50 72 Z',
+        chords: [[440, 554.37, 659.25], [493.88, 659.25, 739.99], [587.33, 739.99, 880]]
       },
       {
-        label: '3D AURORA SPHERE',
-        emoji: '🌌',
-        accent: '#5eead4',
-        border: 'rgba(94, 234, 212, 0.5)',
-        glow: 'rgba(45, 212, 191, 0.28)',
-        grad: 'linear-gradient(90deg, #5eead4, #818cf8, #fde047, #5eead4)',
-        colorA: 0x2dd4bf,
-        colorB: 0x818cf8,
-        bgHex: 0x030b12,
-        mode: 'sphere'
+        name: 'VELVET CRIMSON',
+        c1: '#fda4af', c2: '#fde047', c3: '#c084fc',
+        uA: [0.98, 0.35, 0.52], uB: [0.75, 0.45, 0.95], uC: [0.14, 0.04, 0.12],
+        dMain: 'M50 16 C64 16, 78 28, 78 44 C78 66, 50 84, 50 84 C50 84, 22 66, 22 44 C22 28, 36 16, 50 16 Z',
+        dSub: 'M34 44 A16 16 0 0 1 66 44',
+        chords: [[523.25, 659.25, 783.99], [698.46, 880, 1046.5], [587.33, 739.99, 880]]
       },
       {
-        label: '3D STAR WARP',
-        emoji: '🚀',
-        accent: '#c084fc',
-        border: 'rgba(192, 132, 252, 0.55)',
-        glow: 'rgba(192, 132, 252, 0.3)',
-        grad: 'linear-gradient(90deg, #d8b4fe, #f472b6, #38bdf8, #d8b4fe)',
-        colorA: 0xc084fc,
-        colorB: 0x38bdf8,
-        bgHex: 0x060410,
-        mode: 'warp'
+        name: 'EMERALD FLUX',
+        c1: '#6ee7b7', c2: '#fde047', c3: '#22d3ee',
+        uA: [0.2, 0.85, 0.65], uB: [0.13, 0.82, 0.93], uC: [0.03, 0.1, 0.12],
+        dMain: 'M50 14 L82 50 L50 86 L18 50 Z',
+        dSub: 'M35 35 L65 65 M65 35 L35 65',
+        chords: [[493.88, 659.25, 739.99], [523.25, 659.25, 783.99], [659.25, 783.99, 987.77]]
       }
     ];
 
@@ -244,206 +248,207 @@
       'เปิดศักราช 2027 ขอให้เรื่องยากกลายเป็นเรื่องง่าย เรื่องดี ๆ ทวีคูณขึ้นเรื่อย ๆ เลยครับ ✨'
     ];
 
-    // ========== 2. ตั้งค่าฉาก Three.js (3D) ==========
-    const canvas = document.getElementById('webgl');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    // ========== 2. WebGL Fragment Shader (แสงคลื่นไหลตามนิ้ว/เวลา) ==========
+    const glCanvas = document.getElementById('shaderCanvas');
+    const gl = glCanvas.getContext('webgl');
+    let pointerNorm = [0.5, 0.5];
+    let colA = MODES[0].uA, colB = MODES[0].uB, colC = MODES[0].uC;
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.z = 5.5;
-
-    let activeGroup = new THREE.Group();
-    scene.add(activeGroup);
-
-    let currentSceneIdx = -1;
-    let currentWishIdx = -1;
-    let currentMode = 'galaxy';
-    let typeTimer = null;
-
-    function clearGroup(group) {
-      while (group.children.length > 0) {
-        const obj = group.children[0];
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) obj.material.dispose();
-        group.remove(obj);
+    const vsSource = `
+      attribute vec2 aPos;
+      void main() {
+        gl_Position = vec4(aPos, 0.0, 1.0);
       }
+    `;
+
+    const fsSource = `
+      precision mediump float;
+      uniform vec2 uRes;
+      uniform float uTime;
+      uniform vec2 uPointer;
+      uniform vec3 uColA;
+      uniform vec3 uColB;
+      uniform vec3 uColC;
+
+      void main() {
+        vec2 uv = gl_FragCoord.xy / uRes.xy;
+        vec2 p = (gl_FragCoord.xy - 0.5 * uRes.xy) / min(uRes.x, uRes.y);
+        vec2 m = (uPointer - 0.5) * 1.4;
+
+        float t = uTime * 0.45;
+        float wave1 = sin(p.x * 3.2 + t + m.x * 2.0) * cos(p.y * 2.8 - t * 0.8 + m.y * 2.0);
+        float dist = length(p - m * 0.35);
+        float glow = exp(-dist * 2.1);
+
+        float mixFactor = clamp(0.5 + 0.5 * wave1, 0.0, 1.0);
+        vec3 baseCol = mix(uColC, mix(uColA, uColB, mixFactor), 0.55);
+        vec3 finalCol = baseCol + uColA * glow * 0.35;
+
+        gl_FragColor = vec4(finalCol, 1.0);
+      }
+    `;
+
+    function compileShader(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      return sh;
     }
 
-    function build3DScene(cfg) {
-      clearGroup(activeGroup);
-      scene.background = new THREE.Color(cfg.bgHex);
-      currentMode = cfg.mode;
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
 
-      const count = 900;
-      const positions = new Float32Array(count * 3);
-      const colors = new Float32Array(count * 3);
-      const cA = new THREE.Color(cfg.colorA);
-      const cB = new THREE.Color(cfg.colorB);
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
 
-      for (let i = 0; i < count; i++) {
-        const i3 = i * 3;
-        let x = 0, y = 0, z = 0;
+    const aPos = gl.getAttribLocation(prog, 'aPos');
+    gl.enableVertexAttribArray(aPos);
+    gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-        if (cfg.mode === 'galaxy') {
-          const r = Math.random() * 4.5 + 0.3;
-          const branch = (i % 4) * ((Math.PI * 2) / 4);
-          const spin = r * 1.15;
-          x = Math.cos(branch + spin) * r + (Math.random() - 0.5) * 0.45;
-          y = (Math.random() - 0.5) * 0.7;
-          z = Math.sin(branch + spin) * r + (Math.random() - 0.5) * 0.45;
-        } else if (cfg.mode === 'sphere') {
-          const phi = Math.acos(-1 + (2 * i) / count);
-          const theta = Math.sqrt(count * Math.PI) * phi;
-          const r = 2.6 + (Math.random() - 0.5) * 0.3;
-          x = r * Math.cos(theta) * Math.sin(phi);
-          y = r * Math.sin(theta) * Math.sin(phi);
-          z = r * Math.cos(phi);
-        } else if (cfg.mode === 'warp') {
-          x = (Math.random() - 0.5) * 14;
-          y = (Math.random() - 0.5) * 14;
-          z = (Math.random() - 0.5) * 20;
-        } else {
-          // torus ring
-          const u = Math.random() * Math.PI * 2;
-          const v = Math.random() * Math.PI * 2;
-          const R = 2.4;
-          const r = 0.65;
-          x = (R + r * Math.cos(v)) * Math.cos(u);
-          y = (R + r * Math.cos(v)) * Math.sin(u);
-          z = r * Math.sin(v);
+    const uRes = gl.getUniformLocation(prog, 'uRes');
+    const uTime = gl.getUniformLocation(prog, 'uTime');
+    const uPointer = gl.getUniformLocation(prog, 'uPointer');
+    const uColA = gl.getUniformLocation(prog, 'uColA');
+    const uColB = gl.getUniformLocation(prog, 'uColB');
+    const uColC = gl.getUniformLocation(prog, 'uColC');
+
+    function resizeGL() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      glCanvas.width = Math.floor(window.innerWidth * dpr);
+      glCanvas.height = Math.floor(window.innerHeight * dpr);
+      gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+    }
+    window.addEventListener('resize', resizeGL);
+    resizeGL();
+
+    // ========== 3. Web Audio คอร์ดนุ่ม ๆ แบบสุ่ม ==========
+    let soundOn = true;
+    let audioCtx = null;
+
+    function playChordSet(chords) {
+      if (!soundOn || !chords) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const chord = chords[Math.floor(Math.random() * chords.length)];
+        chord.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+          const start = audioCtx.currentTime + idx * 0.08;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.001, start);
+          gain.gain.exponentialRampToValueAtTime(0.07, start + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0008, start + 1.1);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 1.15);
+        });
+      } catch (e) {}
+    }
+
+    // ========== 4. ระบบสุ่มไม่ซ้ำ + วาด SVG + GSAP ==========
+    function shuffler(list) {
+      let bag = [];
+      let prev = null;
+      return () => {
+        if (!bag.length) {
+          bag = [...list];
+          for (let i = bag.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [bag[i], bag[j]] = [bag[j], bag[i]];
+          }
+          if (bag.length > 1 && bag[bag.length - 1] === prev) {
+            [bag[bag.length - 1], bag[0]] = [bag[0], bag[bag.length - 1]];
+          }
         }
-
-        positions[i3] = x;
-        positions[i3 + 1] = y;
-        positions[i3 + 2] = z;
-
-        const mix = cA.clone().lerp(cB, Math.random());
-        colors[i3] = mix.r;
-        colors[i3 + 1] = mix.g;
-        colors[i3 + 2] = mix.b;
-      }
-
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-      const mat = new THREE.PointsMaterial({
-        size: cfg.mode === 'warp' ? 0.08 : 0.065,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.9,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      });
-
-      const points = new THREE.Points(geo, mat);
-      activeGroup.add(points);
-
-      // แอนิเมชันซูมเข้าด้วย GSAP
-      activeGroup.scale.set(0.3, 0.3, 0.3);
-      gsap.to(activeGroup.scale, { x: 1, y: 1, z: 1, duration: 1.2, ease: 'expo.out' });
+        prev = bag.pop();
+        return prev;
+      };
     }
 
-    // ========== 3. เอฟเฟกต์พิมพ์ดีด ==========
-    function typeWish(text) {
-      if (typeTimer) clearInterval(typeTimer);
-      wishBox.innerHTML = '';
-      let i = 0;
-      typeTimer = setInterval(() => {
-        i++;
-        wishBox.innerHTML = text.slice(0, i) + '<span class="cursor"></span>';
-        if (i >= text.length) clearInterval(typeTimer);
-      }, 28);
+    const pickMode = shuffler(MODES);
+    const pickWish = shuffler(WISHES);
+
+    function drawSvgStroke() {
+      gsap.killTweensOf([pathMain, pathSub]);
+      gsap.set([pathMain, pathSub], { strokeDashoffset: 260, opacity: 1 });
+      gsap.to(pathMain, { strokeDashoffset: 0, duration: 1.15, ease: 'power2.out' });
+      gsap.to(pathSub, { strokeDashoffset: 0, duration: 1.35, delay: 0.15, ease: 'power2.out' });
     }
 
-    // ========== 4. ยิงพลุฟิสิกส์จริงด้วย canvas-confetti ==========
-    function fireConfetti(accentHex) {
-      const defaults = { origin: { y: 0.62 }, zIndex: 10, colors: [accentHex, '#ffffff', '#fde047', '#f472b6'] };
-      confetti({ ...defaults, particleCount: 45, spread: 70, startVelocity: 42 });
-      setTimeout(() => {
-        confetti({ ...defaults, particleCount: 30, angle: 60, spread: 55, origin: { x: 0.05, y: 0.7 } });
-        confetti({ ...defaults, particleCount: 30, angle: 120, spread: 55, origin: { x: 0.95, y: 0.7 } });
-      }, 180);
-    }
+    function applyRandom(withSound = false) {
+      const m = pickMode();
+      const wText = pickWish();
 
-    // ========== 5. สุ่มฉาก + แอนิเมชันเข้าการ์ด ==========
-    function pickNextIndex(len, exclude) {
-      if (len <= 1) return 0;
-      let idx = exclude;
-      while (idx === exclude) idx = Math.floor(Math.random() * len);
-      return idx;
-    }
+      card.style.setProperty('--c1', m.c1);
+      card.style.setProperty('--c2', m.c2);
+      card.style.setProperty('--c3', m.c3);
 
-    function applyRandomScene() {
-      currentSceneIdx = pickNextIndex(SCENES.length, currentSceneIdx);
-      currentWishIdx = pickNextIndex(WISHES.length, currentWishIdx);
-      const cfg = SCENES[currentSceneIdx];
+      badge.textContent = `✦ ${m.name}`;
+      pathMain.setAttribute('d', m.dMain);
+      pathSub.setAttribute('d', m.dSub);
 
-      card.style.setProperty('--accent', cfg.accent);
-      card.style.setProperty('--border', cfg.border);
-      card.style.setProperty('--glow', cfg.glow);
-      card.style.setProperty('--title-grad', cfg.grad);
+      gsap.to(colA, { 0: m.uA[0], 1: m.uA[1], 2: m.uA[2], duration: 0.8 });
+      gsap.to(colB, { 0: m.uB[0], 1: m.uB[1], 2: m.uB[2], duration: 0.8 });
+      gsap.to(colC, { 0: m.uC[0], 1: m.uC[1], 2: m.uC[2], duration: 0.8 });
 
-      modePill.textContent = `✦ ${cfg.label}`;
-      emojiEl.textContent = cfg.emoji;
-
-      build3DScene(cfg);
-      typeWish(WISHES[currentWishIdx]);
-      fireConfetti(cfg.accent);
-
-      // GSAP Animate ตัวการ์ดและข้อความ
+      wishEl.textContent = wText;
       gsap.fromTo(card,
-        { opacity: 0, scale: 0.82, y: 36, rotationX: 16 },
-        { opacity: 1, scale: 1, y: 0, rotationX: 0, duration: 0.85, ease: 'back.out(1.4)' }
+        { opacity: 0, scale: 0.9, y: 24 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.65, ease: 'back.out(1.3)' }
       );
-      gsap.fromTo(emojiEl,
-        { scale: 0.4, rotation: -20 },
-        { scale: 1, rotation: 0, duration: 0.75, delay: 0.12, ease: 'elastic.out(1, 0.5)' }
+      gsap.fromTo(wishEl,
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.55, delay: 0.15, ease: 'power2.out' }
       );
-      gsap.fromTo(headlineEl,
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.6, delay: 0.18, ease: 'power3.out' }
-      );
+
+      drawSvgStroke();
+      if (withSound) playChordSet(m.chords);
     }
 
-    // ========== 6. ขยับการ์ด 3D ตามนิ้วแตะ ==========
+    // เอียงการ์ดตามนิ้วที่ลากหรือการเอียงมือถือ
     window.addEventListener('pointermove', (e) => {
-      const rx = ((e.clientY / window.innerHeight) - 0.5) * -12;
-      const ry = ((e.clientX / window.innerWidth) - 0.5) * 12;
+      pointerNorm = [e.clientX / window.innerWidth, 1 - (e.clientY / window.innerHeight)];
+      const rx = ((e.clientY / window.innerHeight) - 0.5) * -10;
+      const ry = ((e.clientX / window.innerWidth) - 0.5) * 10;
+      gsap.to(card, { rotationX: rx, rotationY: ry, duration: 0.4, ease: 'power2.out' });
+    });
+
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      const rx = Math.max(-10, Math.min(10, (e.beta - 45) * 0.25));
+      const ry = Math.max(-10, Math.min(10, e.gamma * 0.3));
       gsap.to(card, { rotationX: rx, rotationY: ry, duration: 0.45, ease: 'power2.out' });
     });
 
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+    rollBtn.addEventListener('click', () => applyRandom(true));
+    soundBtn.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundBtn.textContent = soundOn ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
     });
 
-    rerollBtn.addEventListener('click', applyRandomScene);
-    boomBtn.addEventListener('click', () => fireConfetti(SCENES[currentSceneIdx]?.accent || '#fde047'));
-
-    function animate() {
-      requestAnimationFrame(animate);
-      if (currentMode === 'warp') {
-        activeGroup.children.forEach(pts => {
-          const pos = pts.geometry.attributes.position.array;
-          for (let i = 2; i < pos.length; i += 3) {
-            pos[i] += 0.12;
-            if (pos[i] > 6) pos[i] = -14;
-          }
-          pts.geometry.attributes.position.needsUpdate = true;
-        });
-      } else {
-        activeGroup.rotation.y += 0.0045;
-        activeGroup.rotation.x += 0.0018;
-      }
-      renderer.render(scene, camera);
+    const startTime = performance.now();
+    function render(now) {
+      requestAnimationFrame(render);
+      gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
+      gl.uniform1f(uTime, (now - startTime) * 0.001);
+      gl.uniform2f(uPointer, pointerNorm[0], pointerNorm[1]);
+      gl.uniform3fv(uColA, colA);
+      gl.uniform3fv(uColB, colB);
+      gl.uniform3fv(uColC, colC);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
     }
 
-    applyRandomScene();
-    animate();
+    applyRandom(false);
+    requestAnimationFrame(render);
   </script>
 </body>
 </html>
